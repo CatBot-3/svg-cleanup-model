@@ -1,0 +1,9 @@
+{
+  "name": "svg-cleanup-model-tools",
+  "private": true,
+  "description": "Node tooling for the SVGO baseline",
+  "type": "module",
+  "dependencies": {
+    "svgo": "4.0.1"
+  }
+}

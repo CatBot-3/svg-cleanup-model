@@ -1,0 +1,45 @@
+# Stage A rerun: single-path icons with the three fixes for v1's overfitting and retyping.
+#   1. copy mechanism: the decoder can point at an input token instead of retyping it
+#   2. more drawings: Material plus nine more MIT/Apache icon sets (one <path> each)
+#   3. fresh synthetic mess every time a pair is drawn, so no messy input repeats
+# Model size, batch and step count match v1, so the comparison is about the fixes, not compute.
+name = "stage_a_single_path_v2"
+
+[data]
+dirs = ["data/tokens/material", "data/tokens/icons_new"]
+# sets omitted: every icon set in those folders
+max_elements = 1
+max_src_len = 768
+max_tgt_len = 512
+sources = ["synthetic", "potrace", "identity"]   # training pairs; validation uses every source
+online_mess = true          # regenerate synthetic inputs on the fly (validation stays on stored pairs)
+online_check_size = 128     # render size of make_messy's picture checks; 256 costs ~4x the CPU
+online_tries = 3            # redraws before falling back to the stored copy
+
+[model]                     # ~17M parameters, as v1, plus the copy head
+d_model = 384
+n_heads = 6
+enc_layers = 4
+dec_layers = 4
+d_ff = 1536
+dropout = 0.1
+copy = true
+
+[train]
+max_steps = 20000
+max_tokens = 24000
+grad_accum = 1
+lr = 5e-4
+min_lr = 5e-5
+warmup = 1000
+weight_decay = 0.01
+label_smoothing = 0.0
+clip = 1.0
+bf16 = true
+log_every = 50
+eval_every = 1000
+eval_batches = 50
+n_decode = 64
+save_every = 1000
+num_workers = 14            # on-the-fly mess is CPU work (~25 ms a drawing); 10 workers only just kept up
+seed = 0

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "svgclean"
+version = "0.1.0"
+description = "A small learned model that turns a messy SVG into a clean one with the same appearance"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "svgelements==1.9.6",
+    "resvg-py==0.5.0",
+    "potracer==0.0.4",
+    "vtracer==0.6.15",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "matplotlib>=3.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

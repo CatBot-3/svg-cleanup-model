@@ -1,0 +1,39 @@
+# Week 4: model 1 on single-path icons (one <path> element, short sequences).
+# Small and quick, so bugs show up within minutes rather than hours.
+name = "stage_a_single_path"
+
+[data]
+dirs = ["data/tokens/icons"]
+sets = ["material-symbols"]                      # every Material Symbol is one <path> element
+max_elements = 1
+max_src_len = 768
+max_tgt_len = 512
+sources = ["synthetic", "potrace", "identity"]   # training pairs; validation uses every source
+# eval_sources = ["synthetic", "potrace"]
+
+[model]                                           # ~17M parameters
+d_model = 384
+n_heads = 6
+enc_layers = 4
+dec_layers = 4
+d_ff = 1536
+dropout = 0.1
+
+[train]
+max_steps = 20000
+max_tokens = 24000        # padded positions (batch x (src + tgt)) per micro-batch
+grad_accum = 1
+lr = 5e-4
+min_lr = 5e-5
+warmup = 1000
+weight_decay = 0.01
+label_smoothing = 0.0     # coordinates must come out exact; smoothing would blur them
+clip = 1.0
+bf16 = true
+log_every = 50
+eval_every = 1000
+eval_batches = 50
+n_decode = 64
+save_every = 1000
+num_workers = 2
+seed = 0

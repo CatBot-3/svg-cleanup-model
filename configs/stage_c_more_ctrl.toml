@@ -1,0 +1,60 @@
+# Control for stage_c_more: 20,000 more steps of stage_c_cov on the same data as before.
+name = "stage_c_more_ctrl"
+
+[data]
+dirs = ["data/tokens_inline/material", "data/tokens_inline/icons_new", "data/tokens_inline/emoji", "data/tokens_inline/emoji_more",
+        "data/tokens_inline/mmsvg"]
+# Identical evaluation universe for both arms, including validation from the new collection.
+eval_dirs = ["data/tokens_inline/material", "data/tokens_inline/icons_new", "data/tokens_inline/emoji",
+             "data/tokens_inline/emoji_more", "data/tokens_inline/mmsvg", "data/tokens_inline/more"]
+final_dirs = ["data/tokens_inline/more"]
+validation_manifest = "data/tokens_inline/more_evaluation_v1.json"
+max_src_len = 2048
+max_tgt_len = 1536
+sources = ["synthetic", "potrace", "vtracer", "identity"]
+online_mess = true          # as stage A v2 and B: synthetic inputs regenerated on every draw
+online_check_size = 128
+online_tries = 3
+augment_p = 0.5             # rotations and mirrors, as stage_b_icons_aug
+repeat = [1, 1, 3, 3, 1]
+
+[tokenizer]
+inline_color = true
+
+[model]
+d_model = 512
+n_heads = 8
+enc_layers = 6
+dec_layers = 6
+d_ff = 2048
+dropout = 0.1
+copy = true
+shape_index = true         # embedding of each token's shape number, input and output (new, zero at start)
+max_shape_index = 64
+
+[train]
+init = "runs/stage_c_cov/last.pt"   # weights only, fresh optimizer and schedule
+max_steps = 20000
+max_tokens = 12000       # larger spills into system RAM on the 8 GB card
+grad_accum = 3
+lr = 1e-4                 # continuing a trained model: half the earlier warm-start rate
+min_lr = 2e-5
+warmup = 500
+weight_decay = 0.01
+label_smoothing = 0.0
+clip = 1.0
+bf16 = true
+log_every = 100
+eval_every = 2000
+val_pairs = 512
+validation_seed = 0
+n_decode = 48
+save_every = 1000         # a crash costs at most ~10 min; resume with --resume auto
+num_workers = 3           # workers share read-only token arrays
+pin_memory = false        # the pinned-memory cache was where the Nov 4 run crashed on low memory
+seed = 0
+sampler_seed = 20261128    # shared experimental seed, independent of the preceding stage
+long_vtracer_min_src = 1025
+long_vtracer_every = 4     # one dedicated long VTracer batch per four microbatches
+cov_weight = 0.1          # coverage loss on the pointer attention (See et al. 2017). At the warm start it is 0.25 to 0.45
+                          # per step, as large as the likelihood itself; 0.1 keeps it a small fraction of the loss

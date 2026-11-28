@@ -1,0 +1,9 @@
+# Phase 1 (data pipeline, metrics, baselines). PyTorch is added in Phase 2.
+numpy>=1.26
+pillow>=10.0
+svgelements==1.9.6
+resvg-py==0.5.0
+potracer==0.0.4
+vtracer==0.6.15
+matplotlib>=3.8
+pytest>=8.0
