@@ -1,0 +1,47 @@
+# Stage B with dihedral augmentation: half the training draws are rotated by a multiple of 90 degrees or
+# mirrored (svgclean.augment), multiplying the distinct clean drawings by up to eight. Everything else
+# matches stage_b_icons, so the two runs compare the augmentation alone.
+# Stage B: model 1 at full size on all icons, with stage A v2's fixes (copy head, fresh mess).
+# Over stage A it adds multi-element icons (Carbon 62%, Bootstrap 41%, Octicons 36%, Tabler and
+# Heroicons about 20%), primitive recovery (<circle>/<rect>, mostly Carbon), and paths longer
+# than stage A's caps.
+name = "stage_b_icons_aug"
+
+[data]
+dirs = ["data/tokens/material", "data/tokens/icons_new"]
+max_src_len = 1536
+max_tgt_len = 1024
+sources = ["synthetic", "potrace", "identity"]
+online_mess = true
+online_check_size = 128
+online_tries = 3
+augment_p = 0.5          # share of training draws rotated or mirrored; the rest stay upright like the test icons
+
+[model]                                           # ~44.5M parameters (plan: 20-50M)
+d_model = 512
+n_heads = 8
+enc_layers = 6
+dec_layers = 6
+d_ff = 2048
+dropout = 0.1
+copy = true
+
+[train]
+max_steps = 60000
+max_tokens = 16000       # 32000 spilled into system RAM on the 8 GB card and ran 10x slower
+grad_accum = 2
+lr = 3e-4
+min_lr = 3e-5
+warmup = 2000
+weight_decay = 0.01
+label_smoothing = 0.0
+clip = 1.0
+bf16 = true
+log_every = 100
+eval_every = 2000
+eval_batches = 50
+n_decode = 64
+save_every = 1000         # a crash costs at most ~10 min; resume with --resume auto
+num_workers = 10          # each worker is a process with its own copy of torch and the data; 10 keep up
+pin_memory = false        # the pinned-memory cache was where the Nov 4 run crashed on low memory
+seed = 0

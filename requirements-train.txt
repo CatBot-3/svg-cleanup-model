@@ -1,0 +1,9 @@
+# Phase 2+ (training). Install PyTorch first from its CUDA index, see tools/install_training_libs.ps1:
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
+-r requirements.txt
+tensorboard>=2.17
+# model 3: LoRA fine-tune of a small code LLM, loaded in 4-bit
+transformers>=4.50
+peft>=0.15
+accelerate>=1.5
+bitsandbytes>=0.45

@@ -1,0 +1,56 @@
+# stage_c_mmsvg_ctrl plus two changes against repeating whole shapes (compare with stage_c_cov_ctrl):
+#   1. shape numbers: an embedding of which shape (1st, 2nd, ...) each token belongs to, in the input
+#      and in the output, so the decoder knows how many shapes it has written and the encoder how many
+#      the input has (a clock with two same-coloured hands was drawn with 35);
+#   2. a coverage loss on the copy pointer's attention: re-reading input already read costs, so the
+#      decoder state has to carry where in the input it is.
+name = "stage_c_cov"
+
+[data]
+dirs = ["data/tokens_inline/material", "data/tokens_inline/icons_new", "data/tokens_inline/emoji", "data/tokens_inline/emoji_more",
+        "data/tokens_inline/mmsvg"]
+max_src_len = 2048
+max_tgt_len = 1536
+sources = ["synthetic", "potrace", "vtracer", "identity"]
+online_mess = true          # as stage A v2 and B: synthetic inputs regenerated on every draw
+online_check_size = 128
+online_tries = 3
+augment_p = 0.5             # rotations and mirrors, as stage_b_icons_aug
+repeat = [1, 1, 3, 3, 1]
+
+[tokenizer]
+inline_color = true
+
+[model]
+d_model = 512
+n_heads = 8
+enc_layers = 6
+dec_layers = 6
+d_ff = 2048
+dropout = 0.1
+copy = true
+shape_index = true         # embedding of each token's shape number, input and output (new, zero at start)
+max_shape_index = 64
+
+[train]
+init = "runs/stage_c_mmsvg_ctrl/last.pt"   # weights only, fresh optimizer and schedule
+max_steps = 15000
+max_tokens = 12000       # larger spills into system RAM on the 8 GB card
+grad_accum = 3
+lr = 1e-4                 # continuing a trained model: half the earlier warm-start rate
+min_lr = 2e-5
+warmup = 500
+weight_decay = 0.01
+label_smoothing = 0.0
+clip = 1.0
+bf16 = true
+log_every = 100
+eval_every = 2000
+eval_batches = 50
+n_decode = 48
+save_every = 1000         # a crash costs at most ~10 min; resume with --resume auto
+num_workers = 7           # ~2.2 GB of committed memory each with emoji data; 7 still deliver a batch in ~0.09 s against the GPU's 0.17 s
+pin_memory = false        # the pinned-memory cache was where the Nov 4 run crashed on low memory
+seed = 0
+cov_weight = 0.1          # coverage loss on the pointer attention (See et al. 2017). At the warm start it is 0.25 to 0.45
+                          # per step, as large as the likelihood itself; 0.1 keeps it a small fraction of the loss

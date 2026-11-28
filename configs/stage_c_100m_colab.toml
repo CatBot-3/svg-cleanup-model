@@ -1,0 +1,51 @@
+# Stage C at about twice the width: is capacity what limits the flat model on traced emoji?
+# The 45M inline model fits even short VTracer training pairs only to 0.87 coordinate accuracy
+# (synthetic: 0.95), and input length costs just 5 to 8 points (tools/checks_nov19.ps1), so this
+# run changes only the model size. Width 768 with 12 heads of 64 and d_ff = 4 x width (the
+# BERT-base width), same 6 + 6 layers: about 101M parameters. Trained from scratch, since a
+# 45M checkpoint does not fit these shapes. Data, layout and mix as stage_c_emoji_flat_inline.
+# Sized for a Colab A100 40 GB (tools/colab_setup.sh, tools/colab_train.sh).
+name = "stage_c_100m_colab"
+
+[data]
+dirs = ["data/tokens_inline/material", "data/tokens_inline/icons_new", "data/tokens_inline/emoji"]
+max_src_len = 2048
+max_tgt_len = 1536
+sources = ["synthetic", "potrace", "vtracer", "identity"]
+online_mess = true
+online_check_size = 128
+online_tries = 3
+augment_p = 0.5
+repeat = [1, 1, 3]
+
+[tokenizer]
+inline_color = true
+
+[model]
+d_model = 768
+n_heads = 12
+enc_layers = 6
+dec_layers = 6
+d_ff = 3072
+dropout = 0.1
+copy = true
+
+[train]
+max_steps = 80000         # the from-scratch Stage C budget; same tokens per step as the 45M runs
+max_tokens = 36000        # 12000 x 3 on the laptop; one micro-batch on a 40 GB card
+grad_accum = 1
+lr = 3e-4
+min_lr = 3e-5
+warmup = 2000
+weight_decay = 0.01
+label_smoothing = 0.0
+clip = 1.0
+bf16 = true
+log_every = 100
+eval_every = 2000
+eval_batches = 50
+n_decode = 48
+save_every = 1000         # written to local disk; tools/colab_train.sh copies it to Drive
+num_workers = 11          # set to the runtime's CPU count minus one by colab_train.sh
+pin_memory = true         # Linux: no Windows commit-limit problem
+seed = 0
