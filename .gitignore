@@ -22,3 +22,5 @@ scratch_*/
 *.tmp
 .env
 .env.*
+# exported weights, ONNX graphs and the web demo's staging copy
+export/
